@@ -1,0 +1,78 @@
+#include <Servo.h>
+
+Servo radarServo;
+
+// Pin configuration
+const int trigPin = 8;
+const int echoPin = 7;
+const int servoPin = 3;
+
+long duration;
+int distance;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  radarServo.attach(servoPin);
+  radarServo.write(90);
+
+  delay(1000);
+}
+
+int getDistance() {
+  // Clear the trigger pin
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  // Send 10 microsecond trigger pulse
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  // Measure echo pulse duration
+  duration = pulseIn(echoPin, HIGH, 30000);
+
+  // If no echo is received
+  if (duration == 0) {
+    return 400;
+  }
+
+  // Calculate distance in cm
+  distance = duration * 0.034 / 2;
+
+  return distance;
+}
+
+void loop() {
+
+  // Sweep from 15° to 165°
+  for (int angle = 15; angle <= 165; angle++) {
+
+    radarServo.write(angle);
+    delay(30);
+
+    distance = getDistance();
+
+    // Send data in format:
+    // angle,distance
+    Serial.print(angle);
+    Serial.print(",");
+    Serial.println(distance);
+  }
+
+  // Sweep back from 165° to 15°
+  for (int angle = 165; angle >= 15; angle--) {
+
+    radarServo.write(angle);
+    delay(30);
+
+    distance = getDistance();
+
+    Serial.print(angle);
+    Serial.print(",");
+    Serial.println(distance);
+  }
+}
